@@ -14,7 +14,9 @@
  *  - moyenne : score = moyenne des totaux, le plus haut gagne (1 pt de victoire) ;
  *  - minimum : score = le total LE PLUS BAS des arbitres, points de victoire
  *      selon le même barème.
- * Un arbitre qui n'a rien donné compte pour 0.
+ * Un arbitre qui n'a donné AUCUN point (ni Aka ni Ao) n'entre pas dans la moyenne.
+ * Avec « minimum », il compte pour 0 : un point ne vaut que si tous l'ont donné.
+ * Même règle dans ble_receiver/receiver.py (télécommandes).
  */
 
 const VALEURS_POINTS = [1, 2, 3];
@@ -23,8 +25,8 @@ const VALEURS_POINTS = [1, 2, 3];
 function modesScore(): array
 {
     return [
-        'moyenne_bareme' => ['Moyenne des arbitres + barème', 'Score = moyenne des points des arbitres. L\'écart entre les deux moyennes donne 1, 2 ou 3 points de victoire selon le barème.'],
-        'moyenne'        => ['Moyenne des arbitres', 'Score = moyenne des points des arbitres. Le plus haut gagne (1 point de victoire).'],
+        'moyenne_bareme' => ['Moyenne des arbitres + barème', 'Score = moyenne des arbitres qui ont donné des points. L\'écart entre les deux moyennes donne 1, 2 ou 3 points de victoire selon le barème.'],
+        'moyenne'        => ['Moyenne des arbitres', 'Score = moyenne des arbitres qui ont donné des points. Le plus haut gagne (1 point de victoire).'],
         'minimum'        => ['Total le plus bas des arbitres', 'Score = le total le plus bas des arbitres : un point ne compte que si tous l\'ont donné. Points de victoire selon le barème.'],
     ];
 }
@@ -95,8 +97,8 @@ function explicationScore(?PDO $pdo = null): string
     $r = reglesScore($pdo);
     return match ($r['mode']) {
         'minimum' => 'Score officiel = le total le plus bas des arbitres.',
-        'moyenne' => 'Score officiel = la moyenne des points des arbitres. Le plus haut gagne.',
-        default   => 'Score officiel = la moyenne des points des arbitres.',
+        'moyenne' => 'Score officiel = la moyenne des arbitres qui ont donné des points. Le plus haut gagne.',
+        default   => 'Score officiel = la moyenne des arbitres qui ont donné des points.',
     };
 }
 
@@ -131,7 +133,8 @@ function scoreOfficiel(array $totaux, ?PDO $pdo = null): float
 /**
  * État complet du score d'un combat.
  * Retourne j1, j2 (scores officiels), ecart, leader (1, 2 ou 0), pv (points de
- * victoire du leader) et par_arbitre : [user_id => [username, role, j1, j2, nb]].
+ * victoire du leader) et par_arbitre : [user_id => [username, role, j1, j2, nb, compte]]
+ * (compte = false : arbitre sans point, exclu de la moyenne).
  */
 function etatScore(PDO $pdo, array $combat): array
 {
@@ -156,12 +159,13 @@ function etatScore(PDO $pdo, array $combat): array
         }
     } catch (PDOException $e) { /* table absente */ }
 
-    if ($par) {
-        $j1 = scoreOfficiel(array_column($par, 'j1'), $pdo);
-        $j2 = scoreOfficiel(array_column($par, 'j2'), $pdo);
-    } else {
-        $j1 = 0; $j2 = 0;
-    }
+    // Moyenne : un arbitre sans aucun point (ou qui les a tous annulés) n'est pas compté
+    $minimum = reglesScore($pdo)['mode'] === 'minimum';
+    foreach ($par as &$a) $a['compte'] = $minimum || $a['nb'] > 0;
+    unset($a);
+    $comptes = array_filter($par, fn($a) => $a['compte']);
+    $j1 = scoreOfficiel(array_column($comptes, 'j1'), $pdo);
+    $j2 = scoreOfficiel(array_column($comptes, 'j2'), $pdo);
     // Combat terminé : son résultat est figé (score et points de victoire enregistrés
     // à la fin), même si le mode de calcul a changé depuis dans les paramètres.
     $fige = ($combat['statut'] ?? '') === 'termine';
@@ -193,7 +197,7 @@ function arbitresPourJson(array $etat): array
     $roles = ['central' => 'Central', 'coin1' => 'Coin 1', 'coin2' => 'Coin 2'];
     return array_values(array_map(fn($a) => [
         'nom' => $a['username'], 'role' => $a['role'], 'role_nom' => $roles[$a['role']] ?? $a['role'],
-        'j1' => $a['j1'], 'j2' => $a['j2'],
+        'j1' => $a['j1'], 'j2' => $a['j2'], 'compte' => $a['compte'],
     ], $etat['par_arbitre']));
 }
 
@@ -214,7 +218,7 @@ function lignesTableArbitres(array $etat, array $roles): string
     $paire = fn(string $c1, string $c2) => $aoGauche ? $c2 . $c1 : $c1 . $c2;
     $html = '';
     foreach ($etat['par_arbitre'] as $a) {
-        $html .= '<tr><td><strong>' . e($a['username']) . '</strong> <span class="hint">' . e($roles[$a['role']] ?? $a['role']) . '</span></td>'
+        $html .= '<tr><td><strong>' . e($a['username']) . '</strong> <span class="hint">' . e($roles[$a['role']] ?? $a['role']) . ($a['compte'] || !empty($etat['fige']) ? '' : ' · pas compté') . '</span></td>'
             . $paire('<td class="num ' . ($min && $a['j1'] == $etat['j1'] ? 'min side-1' : '') . '">' . fmtScore($a['j1']) . '</td>',
                      '<td class="num ' . ($min && $a['j2'] == $etat['j2'] ? 'min side-2' : '') . '">' . fmtScore($a['j2']) . '</td>') . '</tr>';
     }

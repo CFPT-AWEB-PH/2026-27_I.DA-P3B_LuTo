@@ -54,7 +54,7 @@ function majTableArbitres(d) {
     const paire = (c1, c2) => aoGauche ? c2 + c1 : c1 + c2;
     tbody.innerHTML = d.arbitres.map(a => `
         <tr>
-            <td><strong>${esc(a.nom)}</strong> <span class="hint">${esc(a.role_nom || a.role)}</span></td>
+            <td><strong>${esc(a.nom)}</strong> <span class="hint">${esc(a.role_nom || a.role)}${a.compte === false ? ' · pas compté' : ''}</span></td>
             ${paire(`<td class="num ${min && a.j1 == d.j1 ? 'min side-1' : ''}">${fmtScore(a.j1)}</td>`,
                     `<td class="num ${min && a.j2 == d.j2 ? 'min side-2' : ''}">${fmtScore(a.j2)}</td>`)}
         </tr>`).join('') + `

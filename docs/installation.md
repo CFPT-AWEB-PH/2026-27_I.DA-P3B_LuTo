@@ -7,8 +7,8 @@ Toutes les commandes se lancent depuis le dossier **`app/`** du dépôt.
 
 ## 🐳 Installation avec Docker (recommandé)
 
-**Prérequis :** [Docker](https://docs.docker.com/get-docker/) installé et démarré
-(Docker Desktop sur Windows / macOS). Sous Windows, lancer les commandes dans **Git Bash**.
+**Prérequis :** Windows / macOS : [Docker Desktop](https://docs.docker.com/get-docker/) démarré (sous Windows,
+lancer les commandes dans **Git Bash**). Linux / Raspberry Pi : rien, `install.sh` installe Docker s'il manque.
 
 ### En une commande
 
@@ -18,8 +18,10 @@ cd 2026-27_I.DA-P3B_LuTo/app
 ./install.sh
 ```
 
-`install.sh` crée `.env` avec des mots de passe aléatoires (s'il n'existe pas), construit et démarre
-les conteneurs, puis affiche l'adresse du site : **http://localhost:8080**.
+`install.sh` installe Docker si besoin (Linux), crée `.env` avec des mots de passe aléatoires (s'il n'existe pas),
+construit et démarre les conteneurs, puis affiche l'adresse du site : **http://localhost:8080**.
+Sur un **Raspberry Pi** relié à internet par câble, la même commande installe aussi le récepteur Bluetooth, le Wi-Fi
+du tournoi, le fond d'écran et le raccourci ; il reste à redémarrer (`sudo reboot`). `--sans-wifi` : application seule.
 La base de données est créée automatiquement au premier démarrage (`sql/init.sql`) ; les évolutions
 ultérieures du schéma sont appliquées par l'application elle-même, aucune migration à lancer.
 
@@ -171,11 +173,11 @@ adresse `http://` tapée sur ce Wi-Fi ramène d'ailleurs au site.
 ### Installation (sur le Pi, avec internet par câble Ethernet le temps de l'installation)
 
 ```bash
-./install.sh                # si ce n'est pas déjà fait
-sudo bash raspberry/install_wifi.sh --ssid "Sabre-Arbitrage" --pays CH
+./install.sh                                    # installe tout : application, Wi-Fi, écran
+./install.sh --ssid "Tournoi" --pays CH         # idem, avec un autre nom de Wi-Fi
 ```
 
-Options utiles : `--mot-de-passe-wifi XXXXXXXX` (mot de passe commun en plus du portail), `--wifi-ouvert` (défaut),
+Pour ne refaire que le Wi-Fi : `sudo bash raspberry/install_wifi.sh`. Options utiles (aussi acceptées par `install.sh`) : `--mot-de-passe-wifi XXXXXXXX` (mot de passe commun en plus du portail), `--wifi-ouvert` (défaut),
 `--session-heures 12`, `--wifi-seulement`. Le script peut être relancé sans risque.
 
 ### Se connecter (téléphone)
@@ -272,13 +274,15 @@ le vainqueur à la fin, « SANS ARBITRE » si elle n'est associée à personne e
   pupitre "Arbitrage" ou sa **télécommande Bluetooth** (l'écran de la télécommande affiche le nom
   de l'arbitre associé).
 - Le **score officiel** se calcule selon **Admin › Paramètres › Score** (`mode_score`) :
-  - `moyenne_bareme` (défaut) : moyenne des 3 arbitres ; l'écart final donne les points de victoire
+  - `moyenne_bareme` (défaut) : moyenne des arbitres qui ont donné des points ; l'écart final donne les points de victoire
     selon le barème (`bareme_seuil_1` / `bareme_seuil_2`, 5 et 10 par défaut : 0–5 = 1 PV,
     6–10 = 2 PV, plus de 10 = 3 PV) ;
-  - `moyenne` : moyenne des 3 arbitres, la plus haute gagne (1 PV) ;
+  - `moyenne` : même moyenne, la plus haute gagne (1 PV) ;
   - `minimum` : total le plus bas des 3 arbitres, PV selon le barème.
-- Les points de **chaque arbitre** et le score officiel sont toujours affichés (pupitre, page du
-  combat, cartes en direct, écran de salle).
+- Un arbitre qui n'a donné **aucun point** n'est pas compté dans la moyenne.
+- Les points de **chaque arbitre** et le score officiel sont affichés sur le pupitre, la page du combat et
+  les cartes en direct. L'**écran de salle** (`ecran.php`) ne montre que le direct : combattants, arbitres,
+  chrono et barre avec le score officiel.
 - Le côté de Aka / Ao (`sens_aka_ao`) s'applique partout ; l'écran de salle est inversé
   (`ecran_inverse`, activé par défaut) car il est vu depuis l'autre côté de l'aire.
 - Le combat a une **durée définie à l'avance**. À l'expiration du chrono, le combat est

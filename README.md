@@ -10,14 +10,17 @@ Elle tourne sur un **Raspberry Pi** qui diffuse son propre Wi-Fi, ou sur n'impor
 
 ## 🚀 Installation rapide
 
-Prérequis : [Docker](https://docs.docker.com/get-docker/) installé et démarré
-(sous Windows, lancer les commandes dans **Git Bash**).
+Raspberry Pi / Linux : rien à préparer, Docker est installé tout seul s'il manque (Raspberry : internet par câble).
+Windows / macOS : [Docker Desktop](https://docs.docker.com/get-docker/) démarré (sous Windows, utiliser **Git Bash**).
 
 ```bash
 git clone https://github.com/CFPT-AWEB-PH/2026-27_I.DA-P3B_LuTo.git
 cd 2026-27_I.DA-P3B_LuTo/app
 ./install.sh
 ```
+
+Sur un **Raspberry Pi**, la même commande installe aussi le Bluetooth, le Wi-Fi du tournoi et l'écran ;
+terminer par `sudo reboot`. Application seule : `./install.sh --sans-wifi`.
 
 Le site s'ouvre sur **http://localhost:8080** · compte système `admin` / `Super`
 (mot de passe imposé et non modifiable, à ne pas exposer sur internet).

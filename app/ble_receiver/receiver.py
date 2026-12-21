@@ -322,22 +322,25 @@ def totaux_par_arbitre(combat_id):
     return {r["user_id"]: (int(r["j1"]), int(r["j2"])) for r in rows}
 
 
-def score_officiel(valeurs):
-    """Même calcul que scoreOfficiel() dans includes/points.php (paramètre mode_score)."""
-    if not valeurs:
-        return 0
+def score_officiel(totaux):
+    """(score Aka, score Ao) : même calcul que etatScore() dans includes/points.php (mode_score).
+    Moyenne : un arbitre qui n'a donné aucun point n'est pas compté."""
     if parametre("mode_score", "moyenne_bareme") == "minimum":
-        return min(valeurs)
-    return round(sum(valeurs) / len(valeurs), 2)
+        return (min(t[0] for t in totaux), min(t[1] for t in totaux)) if totaux else (0, 0)
+    comptes = [t for t in totaux if t[0] or t[1]]
+    if not comptes:
+        return 0, 0
+    return tuple(round(sum(t[i] for t in comptes) / len(comptes), 2) for i in (0, 1))
 
 
 def maj_score_combat(combat_id):
     """Score officiel = moyenne ou total le plus bas des arbitres, selon les paramètres."""
     totaux = totaux_par_arbitre(combat_id)
     if totaux:
+        j1, j2 = score_officiel(list(totaux.values()))
         db_exec(
             "UPDATE combats SET score_joueur1 = %s, score_joueur2 = %s WHERE id = %s",
-            (score_officiel([t[0] for t in totaux.values()]), score_officiel([t[1] for t in totaux.values()]), combat_id),
+            (j1, j2, combat_id),
         )
 
 

@@ -74,7 +74,7 @@ chmod 755 "$APPLI" "$BUREAU_VIDE/sabre-site.desktop"
 echo "  ✔ raccourci « Sabre Arbitrage » → $URL"
 
 # ── Bureau : seul le raccourci est affiché ───────────────────────────────────
-LARGEUR=$(cat /sys/class/drm/*/modes 2>/dev/null | head -1 | cut -dx -f1)
+LARGEUR=$(cat /sys/class/drm/*/modes 2>/dev/null | head -1 | cut -dx -f1 || true)   # vide sans écran branché
 for f in "$CONF"/pcmanfm/default/desktop-items-*.conf; do
     [[ -f $f ]] || continue
     reglage "$f" folder "$BUREAU_VIDE"

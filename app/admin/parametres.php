@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['form_action'] ?? '') === '
             // Bornes : évitent des valeurs absurdes (ex. rafraîchissement à 0 ms qui saturerait le serveur)
             $bornes = [
                 'duree_combat_defaut' => [30, 3600], 'ecart_age_max_ans' => [0, 100], 'ecart_grade_max' => [0, 100],
-                'intervalle_actualisation_ms' => [1000, 60000], 'intervalle_rotation_affichage_ms' => [3000, 600000],
+                'intervalle_actualisation_ms' => [1000, 60000],
                 'intervalle_combats_min' => [1, 240],
             ];
             if (in_array($cle, ['schema_tournoi'], true)) {
@@ -336,12 +336,12 @@ $schema = [
         'ecart_age_max_ans'     => ['int', 'Écart d\'âge maximum', '', 'ans', 0, 100],
         'ecart_grade_max'       => ['int', 'Écart de grade maximum', 'En nombre de niveaux.', 'niv.', 0, 100],
     ]],
-    'Affichage en direct' => ['Fréquences de mise à jour des pages publiques et de l\'écran de salle.', [
+    'Affichage en direct' => ['Fréquence de mise à jour des pages publiques et de l\'écran de salle.', [
         'intervalle_actualisation_ms'      => ['ms', 'Mise à jour des scores', 'Plus court = plus réactif, mais plus de charge sur le serveur.', 's', 1, 60],
-        'intervalle_rotation_affichage_ms' => ['ms', 'Rotation de l\'écran de salle', 'Temps passé sur chaque écran (le direct reste deux fois plus longtemps).', 's', 3, 600],
     ]],
 ];
-$clesMasquees = ['retard_minutes', 'schema_tournoi'];
+// intervalle_rotation_affichage_ms : ancien réglage, l'écran de salle n'affiche plus que le direct
+$clesMasquees = ['retard_minutes', 'schema_tournoi', 'intervalle_rotation_affichage_ms'];
 $valeurs = array_column($parametres, 'valeur', 'cle');
 $descriptions = array_column($parametres, 'description', 'cle');
 $connues = [];
